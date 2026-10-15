@@ -1,0 +1,27 @@
+# Builds the site image (fe-src-2) and repins its digest in william-dwe/butler-iac on main; the VPS gitops timer then deploys it.
+# Needs secrets BUTLER_IAC_APP_ID + BUTLER_IAC_APP_KEY (GitHub App installed only on butler-iac, Contents write).
+name: publish
+on:
+  push:
+    branches: [main]
+    paths: ['fe-src-2/**', '.github/workflows/publish.yml']
+permissions:
+  contents: read
+  packages: write
+jobs:
+  image:
+    uses: william-dwe/butler-iac/.github/workflows/build-push.yml@main
+    with:
+      image: ghcr.io/william-dwe/portfolio
+      context: fe-src-2
+      file: fe-src-2/Dockerfile
+  bump:
+    needs: [image]
+    uses: william-dwe/butler-iac/.github/workflows/bump-digest.yml@main
+    with:
+      manifest: manifests/portfolio/compose.yml
+      bumps: |
+        ghcr.io/william-dwe/portfolio ${{ needs.image.outputs.digest }}
+    secrets:
+      app_id: ${{ secrets.BUTLER_IAC_APP_ID }}
+      private_key: ${{ secrets.BUTLER_IAC_APP_KEY }}
